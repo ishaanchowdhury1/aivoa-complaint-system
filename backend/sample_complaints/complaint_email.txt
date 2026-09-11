@@ -1,0 +1,14 @@
+Subject: Product Quality Complaint - Discolored Capsules
+From: qa@apollopharmacy.example
+To: complaints@zenithlifesciences.example
+
+Dear Zenith Life Sciences QA Team,
+
+Apollo Pharmacy reported 12 discolored capsules in a sealed bottle of
+Amoxicillin Capsules 500 mg. Batch number AMX240602. Manufacturing date
+March 2026. Expiry date February 2028.
+
+The capsules show visible discoloration. Requesting investigation and replacement.
+
+Regards,
+Quality Team, Apollo Pharmacy
