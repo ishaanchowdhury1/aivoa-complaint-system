@@ -6,6 +6,13 @@ import { useSelector, useDispatch } from "react-redux";
 import { setForm, setRisk, addMessage } from "./complaintSlice";
 import { processText, uploadFile, commitComplaint } from "./api";
 
+// turn an axios error into a message a person can act on
+const errorText = (e) =>
+  e.response?.data?.detail ||
+  (e.code === "ERR_NETWORK"
+    ? "Cannot reach the backend at http://localhost:8000. Is it running?"
+    : e.message);
+
 // which fields sit side-by-side, and their labels
 const rows = [
   [["complaint_source", "Complaint Source"], ["customer_name", "Customer Name"]],
@@ -36,7 +43,7 @@ export default function App() {
     try {
       handleResult(await processText(text, form));
     } catch (e) {
-      dispatch(addMessage({ role: "assistant", text: "Error: " + e.message }));
+      dispatch(addMessage({ role: "assistant", text: errorText(e) }));
     }
     setLoading(false);
   };
@@ -49,7 +56,7 @@ export default function App() {
     try {
       handleResult(await uploadFile(file));
     } catch (err) {
-      dispatch(addMessage({ role: "assistant", text: "Error: " + err.message }));
+      dispatch(addMessage({ role: "assistant", text: errorText(err) }));
     }
     setLoading(false);
     e.target.value = ""; // allow re-uploading the same file
@@ -60,7 +67,7 @@ export default function App() {
       const res = await commitComplaint(form, risk || {});
       dispatch(addMessage({ role: "assistant", text: `Committed to QMS Ledger. Record ID: ${res.id}.` }));
     } catch (e) {
-      dispatch(addMessage({ role: "assistant", text: "Commit failed: " + e.message }));
+      dispatch(addMessage({ role: "assistant", text: "Commit failed: " + errorText(e) }));
     }
   };
 
@@ -133,7 +140,7 @@ export default function App() {
 
         <div className="input-row">
           <label className="clip">📎
-            <input type="file" hidden accept=".pdf,.txt,.eml" onChange={onUpload} />
+            <input type="file" hidden accept=".pdf,.txt" onChange={onUpload} />
           </label>
           <input type="text" value={input}
                  placeholder="Type a message or paste a complaint..."
