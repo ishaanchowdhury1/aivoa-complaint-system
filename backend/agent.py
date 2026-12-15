@@ -1,8 +1,8 @@
-"""
+r"""
 agent.py
 --------
-The AI brain. Built with LangGraph (the mandatory agent framework) and Groq's
-gemma2-9b-it model (the mandatory LLM).
+The AI part of the app: a LangGraph state machine that reads a complaint, fills
+the form fields and drafts a risk assessment using a Groq-hosted LLM.
 
 The graph has this shape:
 
@@ -27,9 +27,11 @@ The graph has this shape:
                            |
                           END
 
-Each box is a "node" (a Python function). LangGraph passes a shared 'state'
-dict between the nodes. This is exactly the kind of thing you explain in the
-interview: "The agent is a state machine; each node does one job."
+Each box is a node (a Python function). LangGraph passes a shared state dict
+between the nodes.
+
+The LLM is asked for JSON. If it returns something that is not valid JSON, the
+affected fields stay empty and the agent asks the user for the missing details.
 """
 import os
 import re
@@ -44,7 +46,9 @@ from database import SessionLocal, Complaint
 
 load_dotenv()
 
-MODEL_NAME = "openai/gpt-oss-120b"          # fallback since gemma2-9b-it is decommissioned
+# Groq retires models from time to time (gemma2-9b-it was shut down in Oct 2025).
+# Set GROQ_MODEL in .env to switch models without editing code.
+MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 llm = ChatGroq(model=MODEL_NAME, temperature=0)   # reads GROQ_API_KEY from env
 
 
