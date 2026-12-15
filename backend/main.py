@@ -1,17 +1,20 @@
 """
 main.py
 -------
-The FastAPI backend. It exposes 4 endpoints the React frontend calls:
+The FastAPI backend. It exposes these endpoints for the React frontend:
 
-  POST /api/process   -> run the agent on pasted text (+ current form for corrections)
-  POST /api/upload    -> read a PDF/TXT file, extract text, run the agent
-  POST /api/commit    -> save the final complaint into the database
-  GET  /api/complaints-> list committed complaints (proof it saved)
+  POST /api/process    -> run the agent on pasted text (+ current form for corrections)
+  POST /api/upload     -> read a PDF/TXT file, extract text, run the agent
+  POST /api/commit     -> save the reviewed complaint into the database
+  GET  /api/complaints -> list committed complaints
 
 Run it with:  uvicorn main:app --reload
 """
 import io
-from fastapi import FastAPI, UploadFile, File
+import logging
+import os
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pypdf import PdfReader
@@ -19,12 +22,19 @@ from pypdf import PdfReader
 from agent import run_agent
 from database import SessionLocal, Complaint, init_db
 
+logger = logging.getLogger("aivoa")
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024   # 5 MB
+MAX_TEXT_CHARS = 30_000              # keeps prompts a reasonable size
+
 app = FastAPI(title="AIVOA Complaint API")
 
-# Let the React dev server (a different port) talk to this API.
+# Allowed browser origins. Set CORS_ORIGINS in .env (comma-separated) to change them.
+_default_origins = "http://localhost:5173,http://127.0.0.1:5173"
+origins = [o.strip() for o in os.getenv("CORS_ORIGINS", _default_origins).split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -42,6 +52,24 @@ class CommitRequest(BaseModel):
     risk: dict = {}
 
 
+def _run_agent_safely(text: str, current_form: dict) -> dict:
+    """Run the agent and turn AI-service failures into clear HTTP errors."""
+    try:
+        return run_agent(text, current_form)
+    except Exception as exc:  # the Groq client raises several different error types
+        logger.exception("Agent run failed")
+        names = {cls.__name__ for cls in type(exc).__mro__}
+        if names & {"AuthenticationError", "PermissionDeniedError"}:
+            raise HTTPException(502, "The AI service rejected the API key. Check GROQ_API_KEY in backend/.env.")
+        if "RateLimitError" in names:
+            raise HTTPException(429, "The AI service rate limit was reached. Wait a moment and try again.")
+        if names & {"APIConnectionError", "APITimeoutError"}:
+            raise HTTPException(503, "Could not reach the AI service. Check your internet connection and try again.")
+        if "NotFoundError" in names:
+            raise HTTPException(502, "The AI model is not available. Set GROQ_MODEL in backend/.env to a current Groq model.")
+        raise HTTPException(500, "The AI service returned an error. Check the backend logs for details.")
+
+
 @app.get("/")
 def health():
     return {"status": "ok"}
@@ -50,24 +78,46 @@ def health():
 @app.post("/api/process")
 def process(req: ProcessRequest):
     """Pasted text (a new complaint or a correction) -> agent -> structured result."""
-    return run_agent(req.text, req.current_form)
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(400, "Please enter some text.")
+    if len(text) > MAX_TEXT_CHARS:
+        raise HTTPException(413, f"Text is too long (limit {MAX_TEXT_CHARS} characters).")
+    return _run_agent_safely(text, req.current_form)
 
 
 @app.post("/api/upload")
 async def upload(file: UploadFile = File(...)):
-    """Uploaded PDF/TXT -> plain text -> agent. (Simple extraction, not full OCR.)"""
+    """Uploaded PDF/TXT -> plain text -> agent. (Plain text extraction only, no OCR.)"""
+    name = (file.filename or "").lower()
+    if not name.endswith((".pdf", ".txt")):
+        raise HTTPException(400, "Please upload a .pdf or .txt file.")
+
     content = await file.read()
-    if file.filename.lower().endswith(".pdf"):
-        reader = PdfReader(io.BytesIO(content))
-        text = "".join((page.extract_text() or "") for page in reader.pages)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File is too large (limit 5 MB).")
+
+    if name.endswith(".pdf"):
+        try:
+            reader = PdfReader(io.BytesIO(content))
+            text = "".join((page.extract_text() or "") for page in reader.pages)
+        except Exception:
+            raise HTTPException(400, "Could not read this PDF. It may be corrupted or password-protected.")
     else:
         text = content.decode("utf-8", errors="ignore")
-    return run_agent(text, {})
+
+    text = text.strip()
+    if not text:
+        raise HTTPException(400, "No text found in the file. Scanned PDFs are not supported (no OCR).")
+    return _run_agent_safely(text[:MAX_TEXT_CHARS], {})
 
 
 @app.post("/api/commit")
 def commit(req: CommitRequest):
-    """Save the reviewed complaint into the QMS ledger (database)."""
+    """Save the reviewed complaint into the database."""
+    if not req.form_data.get("product_name") or not req.form_data.get("batch_number"):
+        raise HTTPException(400, "Product name and batch number are required before committing.")
+
     db = SessionLocal()
     try:
         c = Complaint(
