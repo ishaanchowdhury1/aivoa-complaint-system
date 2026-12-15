@@ -20,7 +20,7 @@ This is a portfolio project. The risk assessment is written by an LLM and is a *
 | Frontend | React, Vite, Redux Toolkit, Axios |
 | Backend | Python, FastAPI |
 | Agent | LangGraph |
-| LLM | Groq, model set by `MODEL_NAME` in `backend/agent.py` (currently `openai/gpt-oss-120b`) |
+| LLM | Groq, default model openai/gpt-oss-120b (change it with GROQ_MODEL in backend/.env) |
 | Database | SQLAlchemy, SQLite by default, PostgreSQL through `DATABASE_URL` |
 
 ## How the Agent Works
@@ -91,7 +91,7 @@ You can also upload `backend/sample_complaints/complaint_email.txt`. Click **Com
 - Risk assessments come from an LLM and have not been checked by a quality professional.
 - PDF reading is plain text extraction. Scanned PDFs are not supported (no OCR).
 - The duplicate check compares batch numbers only.
-- There is no login, and CORS is open, so it is not ready for real complaint data.
+- There is no login. CORS is limited to localhost by default (change it with CORS_ORIGINS), but the app is still not ready for real complaint data.
 - The frontend calls the API at `http://localhost:8000`, which is set in `frontend/src/api.js`.
 - There are no automated tests yet.
 
