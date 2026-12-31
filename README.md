@@ -39,7 +39,7 @@ Each box is a Python function that reads and updates a shared state. The LLM is 
 
 ## Run It
 
-You need a free Groq API key from https://console.groq.com.
+You need a free Groq API key from https://console.groq.com/home.
 
 **Backend**
 
