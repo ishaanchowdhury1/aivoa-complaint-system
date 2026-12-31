@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pypdf import PdfReader
 
-from agent import run_agent
+from agent import get_mode, run_agent
 from database import SessionLocal, Complaint, init_db
 
 logger = logging.getLogger("aivoa")
@@ -72,7 +72,7 @@ def _run_agent_safely(text: str, current_form: dict) -> dict:
 
 @app.get("/")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "mode": get_mode()}
 
 
 @app.post("/api/process")
