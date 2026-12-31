@@ -46,7 +46,7 @@ To run Docker Compose in **live mode** with a free key from https://console.groq
 GROQ_API_KEY=your_groq_api_key docker compose up --build
 ```
 
-> **Note:** Dockerfiles and `docker-compose.yml` were written but could not be built or executed in the environment where they were created because `docker` was not installed there.
+> **Note:** Both Docker images and the `docker compose` stack are built and smoke-tested in CI (checking `http://localhost:8000/` returns `{"status": "ok", "mode": "demo"}` and the frontend responds on `http://localhost:5173/`).
 
 ### Option B: Run Manually
 
@@ -112,7 +112,7 @@ In live mode the nodes call `ChatGroq` (`GROQ_MODEL`, default `openai/gpt-oss-12
 | Agent | LangGraph |
 | LLM | Groq (`langchain-groq`), or scripted `DemoLLM` without a key |
 | Database | SQLAlchemy (SQLite by default, PostgreSQL via `DATABASE_URL`) |
-| CI | GitHub Actions (Python 3.11 & 3.12 pytest, Node 20 frontend test & build) |
+| CI | GitHub Actions (Python 3.11 & 3.12 pytest, Node 20 frontend test & build, Docker Compose build & smoke test) |
 
 ## API
 
