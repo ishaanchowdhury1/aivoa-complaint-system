@@ -202,6 +202,31 @@ h2 {
   gap: 8px;
 }
 
+.duplicate-warning {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+
+.risk-unavailable {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  padding: 16px;
+  font-size: 15px;
+}
+
+.risk-reason {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #78350f;
+}
+
 .commit-btn {
   margin-top: 32px;
   width: 100%;

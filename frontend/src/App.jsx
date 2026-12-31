@@ -106,20 +106,26 @@ export default function App() {
           <div className="risk-box">
             <h4>🛡 AI Copilot Risk Assessment</h4>
             {risk.duplicate_warning && (
-              <div style={{
-                background: '#fee2e2', color: '#b91c1c', padding: '12px', 
-                borderRadius: '8px', marginBottom: '16px', fontWeight: 'bold'
-              }}>
+              <div className="duplicate-warning">
                 {risk.duplicate_warning}
               </div>
             )}
-            <div className="grid2">
-              <Field label="Severity (Suggested)" value={risk.severity} readOnly />
-              <Field label="Suggested Next Action" value={risk.suggested_next_action} readOnly />
-            </div>
-            <Field label="Initial Risk Assessment" value={risk.initial_risk_assessment} readOnly />
-            <Field label="Root Cause Recommendation" value={risk.root_cause_recommendation} readOnly />
-            <Field label="CAPA Recommendation" value={risk.capa_recommendation} readOnly />
+            {risk.status === "unavailable" ? (
+              <div className="risk-unavailable">
+                <strong>Risk assessment unavailable, assess manually</strong>
+                {risk.reason && <p className="risk-reason">{risk.reason}</p>}
+              </div>
+            ) : (
+              <>
+                <div className="grid2">
+                  <Field label="Severity (Suggested)" value={risk.severity} readOnly />
+                  <Field label="Suggested Next Action" value={risk.suggested_next_action} readOnly />
+                </div>
+                <Field label="Initial Risk Assessment" value={risk.initial_risk_assessment} readOnly />
+                <Field label="Root Cause Recommendation" value={risk.root_cause_recommendation} readOnly />
+                <Field label="CAPA Recommendation" value={risk.capa_recommendation} readOnly />
+              </>
+            )}
           </div>
         )}
 

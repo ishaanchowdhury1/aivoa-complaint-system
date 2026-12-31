@@ -12,6 +12,7 @@ import os
 import datetime
 from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import StaticPool
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -19,9 +20,13 @@ load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite:///./aivoa.db"
 
 # SQLite needs this flag; Postgres/MySQL do not.
-connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine_kwargs = {}
+if DATABASE_URL.startswith("sqlite"):
+    engine_kwargs["connect_args"] = {"check_same_thread": False}
+    if DATABASE_URL == "sqlite:///:memory:":
+        engine_kwargs["poolclass"] = StaticPool
 
-engine = create_engine(DATABASE_URL, connect_args=connect_args)
+engine = create_engine(DATABASE_URL, **engine_kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 Base = declarative_base()
 
@@ -47,7 +52,10 @@ class Complaint(Base):
     root_cause_recommendation = Column(Text)
     capa_recommendation = Column(Text)
     status = Column(String(50), default="Committed")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.datetime.now(datetime.timezone.utc),
+    )
 
 
 def init_db():
