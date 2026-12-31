@@ -5,6 +5,8 @@ Pharma complaint intake prototype: a LangGraph agent turns complaint emails or P
 [![CI](https://github.com/ishaanchowdhury1/aivoa-complaint-system/actions/workflows/ci.yml/badge.svg)](https://github.com/ishaanchowdhury1/aivoa-complaint-system/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+**Live demo:** https://aivoa-complaint-system-omega-black.vercel.app (runs in scripted demo mode with fake sample data — no API key or AI model is called; the first request after idle can take 30 to 60 seconds while the Render free-tier backend wakes up).
+
 > **Honest note:** Any risk assessment shown by this app is an **LLM suggestion for a human QA reviewer**, not a validated quality decision. When the model returns invalid or incomplete output, the app refuses to invent a severity and displays **Risk assessment unavailable, assess manually**.
 
 ## Screenshots (Demo Mode)
@@ -163,7 +165,7 @@ Measured results:
 - **Simple duplicate check logic.** Duplicates are detected by case-insensitive exact string match on `batch_number` and `product_name`, with a warning for same-batch / different-product records. Fuzzy matching and typos are not handled.
 - **No login or authentication.** CORS defaults to localhost, but the app has no user accounts, RBAC, or audit signing and must **not** be used with real complaint or patient data.
 - **Live-mode quality was not measured.** Automated tests use a scripted `FakeLLM`, and screenshots use scripted demo mode; no benchmark against real Groq model outputs was run.
-- **No live hosted deployment.** Run it locally via Docker Compose or the manual steps above.
+- **Free-tier public demo.** The hosted demo runs in scripted demo mode with fake sample data, uses an ephemeral SQLite file on Render's free tier (records reset on redeploy/restart), and may take 30 to 60 seconds to wake up after sitting idle.
 
 ## License
 
