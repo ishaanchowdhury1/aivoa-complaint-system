@@ -1,16 +1,22 @@
 // App.jsx - the whole two-panel screen.
 // LEFT panel  = the "Log Customer Complaint" form (reads from Redux).
 // RIGHT panel = the "AIVOA Copilot" chat (sends text/files to the backend).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { setForm, setRisk, addMessage } from "./complaintSlice";
-import { processText, uploadFile, commitComplaint } from "./api";
+import {
+  API_BASE_URL,
+  getHealth,
+  processText,
+  uploadFile,
+  commitComplaint,
+} from "./api";
 
 // turn an axios error into a message a person can act on
 const errorText = (e) =>
   e.response?.data?.detail ||
   (e.code === "ERR_NETWORK"
-    ? "Cannot reach the backend at http://localhost:8000. Is it running?"
+    ? `Cannot reach the backend at ${API_BASE_URL}. Is it running?`
     : e.message);
 
 // which fields sit side-by-side, and their labels
@@ -26,9 +32,25 @@ export default function App() {
   const { form, risk, status, messages } = useSelector((s) => s.complaint);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getHealth()
+      .then((data) => {
+        if (active && data?.mode) setMode(data.mode);
+      })
+      .catch(() => {
+        // Ignore startup health check failures; errors surface on submit.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // one handler for both text and file results
   const handleResult = (data) => {
+    if (data?.mode) setMode(data.mode);
     dispatch(setForm(data.form_data));
     dispatch(setRisk(data.risk));
     dispatch(addMessage({ role: "assistant", text: data.reply }));
@@ -74,85 +96,92 @@ export default function App() {
   const edit = (key, value) => dispatch(setForm({ [key]: value }));
 
   return (
-    <div className="app">
-      {/* ---------------- LEFT: form ---------------- */}
-      <div className="panel">
-        <div className="header-row">
-          <div>
-            <h1>Log Customer Complaint</h1>
-            <p className="subtitle">API &amp; FDF Quality Assurance Module</p>
+    <div className="shell">
+      {mode === "demo" && (
+        <div className="demo-banner" role="status">
+          Scripted demo, no AI model is used. Add GROQ_API_KEY for live mode.
+        </div>
+      )}
+      <div className={`app${mode === "demo" ? " with-banner" : ""}`}>
+        {/* ---------------- LEFT: form ---------------- */}
+        <div className="panel">
+          <div className="header-row">
+            <div>
+              <h1>Log Customer Complaint</h1>
+              <p className="subtitle">API &amp; FDF Quality Assurance Module</p>
+            </div>
+            <span className={`badge ${status === "Ready to Commit" ? "green" : "yellow"}`}>
+              {status}
+            </span>
           </div>
-          <span className={`badge ${status === "Ready to Commit" ? "green" : "yellow"}`}>
-            {status}
-          </span>
-        </div>
 
-        <h3 className="section">1. Origin &amp; Customer Details</h3>
-        <FieldRow row={rows[0]} form={form} edit={edit} />
+          <h3 className="section">1. Origin &amp; Customer Details</h3>
+          <FieldRow row={rows[0]} form={form} edit={edit} />
 
-        <h3 className="section">2. Product &amp; Batch Identification</h3>
-        {rows.slice(1).map((r, i) => <FieldRow key={i} row={r} form={form} edit={edit} />)}
+          <h3 className="section">2. Product &amp; Batch Identification</h3>
+          {rows.slice(1).map((r, i) => <FieldRow key={i} row={r} form={form} edit={edit} />)}
 
-        <h3 className="section">3. Defect Analysis</h3>
-        <Field label="Complaint Category" value={form.complaint_category}
-               onChange={(v) => edit("complaint_category", v)} />
-        <div className="field">
-          <label>Complaint Description</label>
-          <textarea value={form.complaint_description}
-                    onChange={(e) => edit("complaint_description", e.target.value)} />
-        </div>
+          <h3 className="section">3. Defect Analysis</h3>
+          <Field label="Complaint Category" value={form.complaint_category}
+                 onChange={(v) => edit("complaint_category", v)} />
+          <div className="field">
+            <label>Complaint Description</label>
+            <textarea value={form.complaint_description}
+                      onChange={(e) => edit("complaint_description", e.target.value)} />
+          </div>
 
-        {risk && (
-          <div className="risk-box">
-            <h4>🛡 AI Copilot Risk Assessment</h4>
-            {risk.duplicate_warning && (
-              <div className="duplicate-warning">
-                {risk.duplicate_warning}
-              </div>
-            )}
-            {risk.status === "unavailable" ? (
-              <div className="risk-unavailable">
-                <strong>Risk assessment unavailable, assess manually</strong>
-                {risk.reason && <p className="risk-reason">{risk.reason}</p>}
-              </div>
-            ) : (
-              <>
-                <div className="grid2">
-                  <Field label="Severity (Suggested)" value={risk.severity} readOnly />
-                  <Field label="Suggested Next Action" value={risk.suggested_next_action} readOnly />
+          {risk && (
+            <div className="risk-box">
+              <h4>🛡 AI Copilot Risk Assessment</h4>
+              {risk.duplicate_warning && (
+                <div className="duplicate-warning">
+                  {risk.duplicate_warning}
                 </div>
-                <Field label="Initial Risk Assessment" value={risk.initial_risk_assessment} readOnly />
-                <Field label="Root Cause Recommendation" value={risk.root_cause_recommendation} readOnly />
-                <Field label="CAPA Recommendation" value={risk.capa_recommendation} readOnly />
-              </>
-            )}
-          </div>
-        )}
+              )}
+              {risk.status === "unavailable" ? (
+                <div className="risk-unavailable">
+                  <strong>Risk assessment unavailable, assess manually</strong>
+                  {risk.reason && <p className="risk-reason">{risk.reason}</p>}
+                </div>
+              ) : (
+                <>
+                  <div className="grid2">
+                    <Field label="Severity (Suggested)" value={risk.severity} readOnly />
+                    <Field label="Suggested Next Action" value={risk.suggested_next_action} readOnly />
+                  </div>
+                  <Field label="Initial Risk Assessment" value={risk.initial_risk_assessment} readOnly />
+                  <Field label="Root Cause Recommendation" value={risk.root_cause_recommendation} readOnly />
+                  <Field label="CAPA Recommendation" value={risk.capa_recommendation} readOnly />
+                </>
+              )}
+            </div>
+          )}
 
-        <button className="commit-btn" onClick={commit}>Commit to QMS Ledger</button>
-      </div>
-
-      {/* ---------------- RIGHT: copilot ---------------- */}
-      <div className="panel">
-        <h2>🧪 AIVOA Copilot</h2>
-        <p className="subtitle">Drop complaint files or paste text below.</p>
-
-        <div className="messages">
-          {messages.map((m, i) => (
-            <div key={i} className={`msg ${m.role}`}>{m.text}</div>
-          ))}
-          {loading && <div className="msg assistant">Processing…</div>}
+          <button className="commit-btn" onClick={commit}>Commit to QMS Ledger</button>
         </div>
 
-        <div className="input-row">
-          <label className="clip">📎
-            <input type="file" hidden accept=".pdf,.txt" onChange={onUpload} />
-          </label>
-          <input type="text" value={input}
-                 placeholder="Type a message or paste a complaint..."
-                 onChange={(e) => setInput(e.target.value)}
-                 onKeyDown={(e) => e.key === "Enter" && send()} />
-          <button onClick={send}>✔</button>
+        {/* ---------------- RIGHT: copilot ---------------- */}
+        <div className="panel">
+          <h2>🧪 AIVOA Copilot</h2>
+          <p className="subtitle">Drop complaint files or paste text below.</p>
+
+          <div className="messages">
+            {messages.map((m, i) => (
+              <div key={i} className={`msg ${m.role}`}>{m.text}</div>
+            ))}
+            {loading && <div className="msg assistant">Processing…</div>}
+          </div>
+
+          <div className="input-row">
+            <label className="clip">📎
+              <input type="file" hidden accept=".pdf,.txt" onChange={onUpload} />
+            </label>
+            <input type="text" value={input}
+                   placeholder="Type a message or paste a complaint..."
+                   onChange={(e) => setInput(e.target.value)}
+                   onKeyDown={(e) => e.key === "Enter" && send()} />
+            <button onClick={send}>✔</button>
+          </div>
         </div>
       </div>
     </div>

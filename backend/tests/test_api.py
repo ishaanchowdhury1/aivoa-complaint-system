@@ -24,7 +24,7 @@ def _blank_pdf_bytes() -> bytes:
 def test_health():
     resp = client.get("/")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok"}
+    assert resp.json() == {"status": "ok", "mode": "demo"}
 
 
 def test_process_empty_text_returns_400():
