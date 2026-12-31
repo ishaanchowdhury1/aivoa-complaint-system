@@ -115,7 +115,7 @@ async def upload(file: UploadFile = File(...)):
 @app.post("/api/commit")
 def commit(req: CommitRequest):
     """Save the reviewed complaint into the database."""
-    if not req.form_data.get("product_name") or not req.form_data.get("batch_number"):
+    if not str(req.form_data.get("product_name", "")).strip() or not str(req.form_data.get("batch_number", "")).strip():
         raise HTTPException(400, "Product name and batch number are required before committing.")
 
     db = SessionLocal()

@@ -1,5 +1,7 @@
 # AIVOA: Customer Complaint Intake (Prototype)
 
+[![CI](https://github.com/ishaanchowdhury1/aivoa-complaint-system/actions/workflows/ci.yml/badge.svg)](https://github.com/ishaanchowdhury1/aivoa-complaint-system/actions/workflows/ci.yml)
+
 A full-stack prototype for pharmaceutical quality teams. Paste a complaint email or upload a PDF, and an AI agent fills a structured complaint form and drafts a risk assessment. A reviewer checks the result and commits the record to a database.
 
 This is a portfolio project. The risk assessment is written by an LLM and is a **suggestion for a human QA reviewer**, not a validated quality decision.
